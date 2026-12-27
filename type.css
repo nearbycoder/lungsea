@@ -1,0 +1,21 @@
+@font-face{font-family:Fraunces;font-style:normal;font-weight:100 900;src:url(fonts/fraunces.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Fraunces;font-style:italic;font-weight:100 900;src:url(fonts/fraunces-italic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:100 1000;src:url(fonts/dm-sans.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Caveat;font-style:normal;font-weight:400 700;src:url(fonts/caveat.woff2) format("woff2");font-display:swap}
+:root{--paper:#fff6de;--ink:#051d32;--glow:#87f4dc;--gold:#ffce60;--coral:#ff9b98;--serif:Fraunces,Georgia,serif;--sans:"DM Sans",Arial,sans-serif;--hand:Caveat,cursive;font-family:var(--sans);background:var(--ink);color:var(--paper);font-synthesis:none}
+*{box-sizing:border-box}
+button,a,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,a{font:inherit;color:inherit;cursor:pointer}
+button{padding:0;border:none;background:none}
+button:disabled{cursor:default}
+a{text-decoration:none}
+svg{vertical-align:middle;flex:none}
+.crest{display:block;width:100%}
+button svg,a svg{pointer-events:none}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+h1,h2,h3,p,ul{margin:0}
+h1,h2,h3{font-family:var(--serif);font-weight:510;line-height:1.08}
+.kicker{font-size:12px;letter-spacing:.17em;font-weight:700;text-transform:uppercase;line-height:1.45}
+.wordmark{line-height:.98;letter-spacing:-.031em;font-weight:570;font-variation-settings:'opsz' 126,'SOFT' 24,'WONK' 1;margin-left:-.045em;color:var(--paper)}
+.accessible{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
