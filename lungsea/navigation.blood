@@ -1,0 +1,141 @@
+namespace lungsea
+
+// A suggested destination never precludes a different choice. The host
+// draws a route through the current set of open passages to this chart point.
+priv fn mark(mut s: [f64], task: f64, x: f64, y: f64, id: u64) {
+    s[TASK] = task
+    s[GOAL_X] = x
+    s[GOAL_Y] = y
+    s[GOAL_ID] = id.to_f64()
+}
+
+priv fn valve_route(mut s: [f64]) {
+    let best = 100000.0
+    let chosen: u64 = 0
+    for i in 0..CACHES.len() {
+        let c = CACHES[i]
+        if c[2] != 1.0 || s[PICKED + i] > 0.0 { continue }
+        if (c[1] > 1375.0 && !live(s, 0)) ||
+           (c[1] > 3290.0 && s[GATES + 4] == 0.0) ||
+           (c[1] > 4900.0 && !live(s, 3)) { continue }
+        let cost = gap(s, c[0], c[1])
+        if !reaches(s, c[0], c[1]) { cost += 350.0 }
+        if cost < best {
+            best = cost
+            chosen = i
+        }
+    }
+    mark(mut s, 1.0, CACHES[chosen][0], CACHES[chosen][1], chosen)
+}
+
+priv fn hollow_route(mut s: [f64], group: u64, pins: bool) {
+    let first = group * 2
+    let id = first
+    let best = 100000.0
+    for n in 0..2 {
+        let i = first + n
+        if (s[GRAFT + i] > 0.0) == pins {
+            let d = gap(s, SOCKETS[i][0], SOCKETS[i][1])
+            if d < best {
+                id = i
+                best = d
+            }
+        }
+    }
+    s[BRANCH] = group.to_f64()
+    mark(mut s, if pins { 4.0 } else { 2.0 }, SOCKETS[id][0], SOCKETS[id][1], id)
+}
+
+priv fn next_branch(s: [f64]) -> u64 {
+    if !live(s, 0) { return 0 }
+    if !live(s, 1) && !live(s, 2) { return if s[X] < 3200.0 { 1 } else { 2 } }
+    if !live(s, 1) { return 1 }
+    if !live(s, 2) { return 2 }
+    if !live(s, 3) { return 3 }
+    4
+}
+
+priv fn route(mut s: [f64]) {
+    let stage = s[PHASE]
+    if stage == 0.0 {
+        if live(s, 4) {
+            mark(mut s, 3.0, 3200.0, 6330.0, 0)
+        } else if s[VALVES] < 1.0 {
+            valve_route(mut s)
+        } else {
+            hollow_route(mut s, next_branch(s), false)
+            if s[BRANCH] == 1.0 && s[SEEN + 2] + s[SEEN + 3] == 0.0 {
+                let i = s[GOAL_ID].to_u64()
+                mark(mut s, 11.0, FAUNA[i][0], FAUNA[i][1], i)
+            }
+        }
+    } else if stage < 4.0 {
+        hollow_route(mut s, pin_lobe(s), true)
+    } else if stage == 4.0 {
+        mark(mut s, 5.0, s[TOWN], 465.0, 0)
+    } else if stage == 5.0 {
+        mark(mut s, 6.0, s[TOWN] + 465.0, 575.0, 0)
+    } else if stage == 6.0 {
+        mark(mut s, 7.0, 3200.0, -1910.0, 0)
+    } else if s[WORK] == 3.0 && s[SAVED] < 5.0 && s[BUOY] == 0.0 {
+        lost_route(mut s)
+    } else if s[BUOY] > 0.0 {
+        let i = s[BUOY].to_u64() - 1
+        mark(mut s, 8.0, BUOYS[i][0], BUOYS[i][1], i)
+    } else if homecoming(s) {
+        mark(mut s, 14.0, 3200.0, 6330.0, 0)
+    } else {
+        // The player can alternate restoration, the naturalist's survey and
+        // the pilot circuit from the logbook after the first full breath.
+        let survey = s[WORK] == 1.0 || (s[REEFS] == 10.0 && s[WORK] == 0.0)
+        if survey && s[STAMPS] < 10.0 {
+            let best = 100000.0
+            for i in 0..FAUNA.len() {
+                let f = FAUNA[i]
+                let d = gap(s, f[0], f[1])
+                if s[SEEN + i] == 0.0 && d < best {
+                    mark(mut s, 9.0, f[0], f[1], i)
+                    best = d
+                }
+            }
+        } else if s[REEFS] < 10.0 && s[WORK] != 2.0 {
+            if s[VALVES] == 0.0 {
+                valve_route(mut s)
+            } else {
+                let best = 100000.0
+                for i in 0..SOCKETS.len() {
+                    let p = SOCKETS[i]
+                    let d = gap(s, p[0], p[1])
+                    if s[GRAFT + i] == 0.0 && d < best {
+                        mark(mut s, 2.0, p[0], p[1], i)
+                        s[BRANCH] = (i / 2).to_f64()
+                        best = d
+                    }
+                }
+            }
+        } else {
+            s[WORK] = 0.0
+            mark(mut s, 10.0, s[TOWN], 482.0, 0)
+        }
+    }
+}
+
+priv fn circuit(mut s: [f64], dt: f64) {
+    if s[BUOY] == 0.0 { return }
+    s[TIMER] += dt
+    let i = s[BUOY].to_u64() - 1
+    let p = BUOYS[i]
+    if gap(s, p[0], p[1]) < 110.0 {
+        s[SURGE] = 0.0
+        s[AIR] = (s[AIR] + 6.0).min(s[TANK])
+        s[BUOY] += 1.0
+        emit(mut s, 17.0, i.to_f64())
+        if s[BUOY] > BUOYS.len().to_f64() {
+            if s[TIMER] < s[BEST] || s[BEST] == 0.0 { s[BEST] = s[TIMER] }
+            s[WINS] += 1.0
+            s[BRASS] += 20.0
+            s[BUOY] = 0.0
+            emit(mut s, 18.0, s[TIMER])
+        }
+    }
+}

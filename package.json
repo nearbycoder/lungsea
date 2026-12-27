@@ -1,0 +1,25 @@
+{
+  "name": "lungsea",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/bind.mjs && scripts/blood build lungsea --emit cdylib --target wasm32-unknown-unknown --release -o ../site/play/game.wasm && chmod 644 site/play/game.wasm",
+    "check": "scripts/blood check && scripts/blood test",
+    "test": "node --test tests/*.test.mjs",
+    "start": "node scripts/serve.mjs",
+    "qa": "node tests/browser.mjs",
+    "qa:site": "node tests/site.mjs",
+    "qa:access": "node tests/accessibility.mjs",
+    "qa:voyage": "node tests/voyage.mjs",
+    "qa:balance": "node tests/conditions.mjs",
+    "qa:helm": "node tests/helm.mjs",
+    "qa:film": "node tests/film.mjs",
+    "qa:host": "node tests/host.mjs",
+    "qa:focus": "node tests/focus.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.66.1"
+  }
+}

@@ -1,0 +1,149 @@
+namespace lungsea
+
+// The frame is owned by the embedding browser and passed back into the same
+// module at 60 Hz. No system clock, network or random imports are required.
+priv fn update_modules(mut s: [f64]) {
+    s[TANK] = 46.0 + 17.0 * level(s, 0)
+    s[REACH] = 236.0 + 48.0 * level(s, 2)
+    s[LAMP_RANGE] = 305.0 + 55.0 * level(s, 2)
+    s[LAMP_CD] = 4.0 - 0.55 * level(s, 2)
+    s[JET_CD] = 3.35 - 0.45 * level(s, 1)
+    for i in 0..4 {
+        let n = level(s, i)
+        s[COST + i] = if n >= 3.0 { 0.0 } else { 4.0 + n * 5.0 + n * n }
+    }
+}
+
+priv fn recover(mut s: [f64], berth: u64) {
+    s[BERTH] = berth.to_f64()
+    s[X] = s[TOWN]
+    s[Y] = 646.0
+    if berth > 0 {
+        let p = SOCKETS[berth - 1]
+        s[X] = p[0]
+        s[Y] = p[1]
+    }
+    s[VX] = 0.0
+    s[VY] = 0.0
+    s[HURT] = 0.0
+    s[GUARD] = 3.0
+    s[SURGE] = 0.0
+    s[PULSE] = 0.0
+    s[BOOST] = 0.0
+    s[LOST] = 0.0
+    s[AIR] = s[TANK]
+    s[HOOK] = 0.0
+    s[SPOOL] = 0.0
+    s[BUOY] = 0.0
+    s[ESCORT] = 0.0
+    if s[PIP] > 0.0 {
+        s[PIP_X] = s[X] - 62.0
+        s[PIP_Y] = s[Y] - 20.0
+        if s[PIP_GOAL] > 0.0 { s[PIP_GOAL] = 0.0 }
+    }
+    s[DIVES] += 1.0
+    s[REGION] = biome(s[X], s[Y]).to_f64()
+}
+
+priv fn fresh(mut s: [f64]) {
+    for v in mut s { v = 0.0 }
+    s[TOWN] = 3200.0
+    s[FACE] = 1.0
+    s[DISCOVERED] = 1.0
+    update_modules(mut s)
+    prices(mut s)
+    recover(mut s, 0)
+    expand(mut s)
+    specimens(mut s, 0.0)
+    shoals(mut s, 0.0)
+    target(mut s)
+    route(mut s)
+}
+
+@export("dive_reset")
+pub fn reset(mut s: [f64]) {
+    if s.len() == SIZE { fresh(mut s) }
+}
+
+// Menu commands share the same rules for every input method.
+// 1 fit module, 2 recall to current berth, 3 ride a line to a living reef,
+// 4 start circuit, 5 select epilogue job (also cancels an ongoing race),
+// 6 upgrade one of the living reefs.
+priv fn command(mut s: [f64], cmd: u32, arg: u64) -> bool {
+    if s[LOST] > 0.0 && cmd != 2 { return false }
+    if cmd == 1 && arg < 4 {
+        let price = s[COST + arg]
+        if price <= 0.0 || s[BRASS] < price { return false }
+        s[BRASS] -= price
+        s[LEVELS + arg] += 1.0
+        update_modules(mut s)
+        if arg == 0 { s[AIR] += 17.0 }
+        emit(mut s, 16.0, arg.to_f64())
+    } else if cmd == 2 {
+        let berth = if s[PHASE] == 5.0 { 0 } else { s[BERTH].to_u64() }
+        recover(mut s, berth)
+    } else if cmd == 3 && arg <= SOCKETS.len() {
+        if (s[PHASE] > 0.0 && s[PHASE] < 7.0) || s[BUOY] > 0.0 || s[ESCORT] > 0.0 { return false }
+        if arg > 0 && s[GRAFT + arg - 1] == 0.0 { return false }
+        recover(mut s, arg)
+    } else if cmd == 4 && s[PHASE] == 7.0 && s[ESCORT] == 0.0 {
+        recover(mut s, 0)
+        s[TIMER] = 0.0
+        s[BUOY] = 1.0
+    } else if cmd == 5 && arg <= 3 && s[PHASE] == 7.0 && s[ESCORT] == 0.0 {
+        s[WORK] = arg.to_f64()
+        s[BUOY] = 0.0
+    } else if cmd == 6 {
+        if !commission(mut s, arg) { return false }
+    } else {
+        return false
+    }
+    income_rate(mut s)
+    target(mut s)
+    route(mut s)
+    true
+}
+
+@export("dive_command")
+pub fn order(mut s: [f64], cmd: u32, arg: u32) -> bool {
+    if s.len() != SIZE { return false }
+    s[LOG] = 0.0
+    command(mut s, cmd, arg.to_u64())
+}
+
+priv fn simulate(mut s: [f64], ix: f64, iy: f64, buttons: u32, assist: u32) {
+    s[LOG] = 0.0
+    if s[LOST] != 0.0 { return }
+    let dt = 1.0 / 60.0
+    s[TIME] += dt
+    s[ASSIST] = assist.to_f64()
+    for index in [PULSE, SURGE, BOOST, HURT, IMPACT, GUARD, GLOW, GLOW + 1] {
+        s[index] = (s[index] - dt).max(0.0)
+    }
+    for i in 0..CACHES.len() {
+        s[PICKED + i] = (s[PICKED + i] - dt).max(0.0)
+    }
+    propel(mut s, ix, iy, buttons, dt)
+    if (buttons & 2) != 0 { illuminate(mut s) }
+    specimens(mut s, dt)
+    shoals(mut s, dt)
+    winch(mut s, (buttons & 1) != 0, dt)
+    if s[PHASE] == 5.0 { tow(mut s, dt, (buttons & 1) != 0) }
+    breathe(mut s, dt)
+    if s[PHASE] == 6.0 && s[Y] <= -1910.0 {
+        s[PHASE] = 7.0
+        s[LOST] = 0.0
+        s[AIR] = s[TANK]
+        emit(mut s, 14.0, 7.0)
+    }
+    escort(mut s, dt)
+    if s[PIP] > 0.0 { apprentice(mut s, dt) }
+    circuit(mut s, dt)
+    route(mut s)
+}
+
+@export("dive_step")
+pub fn step(mut s: [f64], ix: f64, iy: f64, buttons: u32, assist: u32) {
+    if s.len() != SIZE || !ix.is_finite() || !iy.is_finite() || assist > 2 { return }
+    simulate(mut s, ix.clamp(-1.0, 1.0), iy.clamp(-1.0, 1.0), buttons, assist)
+}

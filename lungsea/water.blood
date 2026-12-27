@@ -1,0 +1,162 @@
+namespace lungsea
+
+// Capsule narrow phase. Approach speed is reflected only on the inward normal,
+// preserving sideways momentum when grazing a long wall.
+priv fn wall(mut s: [f64], w: [f64; 6]) {
+    let x = s[X]
+    let y = s[Y]
+    let r = w[4] + 28.0
+    if x < w[0].min(w[2]) - r || x > w[0].max(w[2]) + r ||
+       y < w[1].min(w[3]) - r || y > w[1].max(w[3]) + r { return }
+    let ax = w[2] - w[0]
+    let ay = w[3] - w[1]
+    let t = (((x - w[0]) * ax + (y - w[1]) * ay) / (ax * ax + ay * ay)).clamp(0.0, 1.0)
+    let dx = x - (w[0] + t * ax)
+    let dy = y - (w[1] + t * ay)
+    let d = norm(dx, dy).max(0.0001)
+    if d < r {
+        let nx = dx / d
+        let ny = dy / d
+        s[X] += nx * (r - d)
+        s[Y] += ny * (r - d)
+        let dot = (nx * s[VX] + ny * s[VY]).min(0.0)
+        s[VX] -= dot * nx * 1.24
+        s[VY] -= dot * ny * 1.24
+        if dot < -165.0 && s[IMPACT] <= 0.0 {
+            s[IMPACT] = 0.32
+            emit(mut s, 1.0, -dot)
+        }
+    }
+}
+
+// Check along the winch path. The head is smaller than the hull. Membranes
+// block the claw just like stone. Endpoints of every case are in open water.
+priv fn reaches(s: [f64], tx: f64, ty: f64) -> bool {
+    let x = s[X]
+    let y = s[Y]
+    let u = tx - x
+    let v = ty - y
+    let span = (u * u + v * v).max(1.0)
+    for i in 0..ALVEOLI.len() {
+        let p = ALVEOLI[i]
+        let q = (((p[0] - x) * u + (p[1] - y) * v) / span).clamp(0.0, 1.0)
+        if norm(x + q * u - p[0], y + q * v - p[1]) < s[SWELL + i] + 3.0 { return false }
+    }
+    for w in TERRAIN {
+        let r = w[4] + 4.0
+        if s[GATES + w[5].to_u64()] > 0.0 ||
+           x.max(tx) < w[0].min(w[2]) - r || x.min(tx) > w[0].max(w[2]) + r ||
+           y.max(ty) < w[1].min(w[3]) - r || y.min(ty) > w[1].max(w[3]) + r { continue }
+        let ax = w[2] - w[0]
+        let ay = w[3] - w[1]
+        for i in 1..=20 {
+            let p = i.to_f64() * 0.05
+            let dx = x + (tx - x) * p - w[0]
+            let dy = y + (ty - y) * p - w[1]
+            let t = ((dx * ax + dy * ay) / (ax * ax + ay * ay)).clamp(0.0, 1.0)
+            if norm(dx - t * ax, dy - t * ay) < r { return false }
+        }
+    }
+    true
+}
+
+priv fn biome(x: f64, y: f64) -> u64 {
+    if y < 200.0 { return 6 }
+    if y < 1375.0 { return 0 }
+    if y < 3280.0 {
+        if x < 2820.0 { return 1 }
+        if x > 3610.0 { return 2 }
+        return 0
+    }
+    if y < 4920.0 { return 3 }
+    if y < 5900.0 || x < 2170.0 || x > 4270.0 { return 4 }
+    5
+}
+
+// One breath per eight seconds. Exhalation peaks sharply. The slower return
+// stroke leaves a window for crossing against the flow.
+priv fn flow(mut s: [f64]) {
+    let t = s[TIME]
+    let b = (t * 0.7853981634 - 1.08).sin()
+    s[TIDE] = if b > 0.0 { b * b } else { b * 0.48 }
+    let fx = (t * 1.13 + s[Y] * 0.013).sin() * 9.0
+    let fy = -10.0 + 8.0 * (t * 1.57 + s[X] * 0.006).sin()
+    for jet in JETS {
+        let u = (1.0 - gap(s, jet[0], jet[1]) / jet[2]).max(0.0)
+        fx += jet[3] * u * s[TIDE]
+        fy += jet[4] * u * s[TIDE]
+    }
+    if s[PHASE] == 6.0 && s[Y] < 540.0 && (s[X] - 3200.0).abs() < 450.0 {
+        fy -= 99.0 + s[TIDE] * 80.0
+    }
+    let factor = if s[ASSIST] == 1.0 { 0.64 } else { 1.0 }
+    s[FLOW_X] = fx * factor
+    s[FLOW_Y] = fy * factor
+}
+
+// Air released into the current frees up the airway. A full inhale pushes
+// outward gradually. The moving boundary can carry the sub, never damage it.
+priv fn expand(mut s: [f64]) {
+    let fullness = (0.68 - 0.68 * s[TIDE]).clamp(0.0, 1.0)
+    let size = if s[ASSIST] == 1.0 { 0.6 } else { 1.0 }
+    for i in 0..ALVEOLI.len() {
+        let p = ALVEOLI[i]
+        s[SWELL + i] = p[2] + p[3] * fullness * size
+    }
+}
+
+priv fn propel(mut s: [f64], ix: f64, iy: f64, buttons: u32, dt: f64) {
+    let m = norm(ix, iy).max(1.0)
+    let dx = ix / m
+    let dy = iy / m
+    if dx.abs() > 0.1 { s[FACE] = if dx < 0.0 { -1.0 } else { 1.0 } }
+    let brake = (buttons & 8) != 0
+    let speed = 211.0 + level(s, 1) * 23.0
+    flow(mut s)
+    if (buttons & 4) != 0 && s[SURGE] <= 0.0 && s[REEFS] > 0.0 && s[ESCORT] == 0.0 {
+        let gain = s[TIDE].max(0.0)
+        let mag = norm(dx, dy)
+        let burst = 365.0 + gain * 170.0 + level(s, 1) * 30.0
+        s[VX] += burst * (if mag < 0.08 { s[FACE] } else { dx / mag })
+        if mag >= 0.08 { s[VY] += burst * dy / mag }
+        s[BOOST] = 0.31
+        s[SURGE] = s[JET_CD] * (1.0 - gain * 0.4)
+        emit(mut s, 2.0, gain)
+    }
+    s[DRIVE_X] = dx
+    s[DRIVE_Y] = dy
+    let damping = if brake { 13.0 } else if s[BOOST] > 0.0 { 2.45 } else if norm(dx, dy) > 0.04 { 4.75 } else { 3.55 }
+    let target_x = if brake { 0.0 } else { dx * speed + s[FLOW_X] }
+    let target_y = if brake { 0.0 } else { dy * speed + s[FLOW_Y] }
+    let ease = dt * damping / (1.0 + dt * damping)
+    s[VX] += (target_x - s[VX]) * ease
+    s[VY] += (target_y - s[VY]) * ease
+    s[X] += dt * s[VX]
+    s[Y] += dt * s[VY]
+    for w in TERRAIN {
+        if s[GATES + w[5].to_u64()] == 0.0 { wall(mut s, w) }
+    }
+    expand(mut s)
+    for i in 0..ALVEOLI.len() {
+        let p = ALVEOLI[i]
+        let r = s[SWELL + i]
+        if (p[0] - s[X]).abs() < r + 30.0 && (p[1] - s[Y]).abs() < r + 30.0 {
+            wall(mut s, [p[0], p[1], p[0] + 0.5, p[1], r, 0.0])
+        }
+    }
+    // The town's hull is a floating dock. The mooring hangs below it.
+    let cx = s[TOWN]
+    wall(mut s, [cx - 160.0, 392.0, cx + 160.0, 392.0, 57.0, 0.0])
+    s[Y] = s[Y].max(-2020.0)
+    s[DEEPEST] = s[DEEPEST].max(s[Y])
+    let zone = biome(s[X], s[Y])
+    if s[REGION] != zone.to_f64() {
+        s[REGION] = zone.to_f64()
+        let mask = s[DISCOVERED].to_u32()
+        let bit: u32 = 1 << zone.to_u32()
+        if (mask & bit) == 0 {
+            s[DISCOVERED] = (mask | bit).to_f64()
+            emit(mut s, 3.0, zone.to_f64())
+        }
+    }
+}

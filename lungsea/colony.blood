@@ -1,0 +1,77 @@
+namespace lungsea
+
+// A sheltered site can generate oxygen or work as a salvage co-op. Both
+// paths cost the same. Each neighbourhood needs its own fry for rank three.
+priv fn prices(mut s: [f64]) {
+    let green = 0.0
+    let gold = 0.0
+    for i in 0..SOCKETS.len() {
+        let k = s[SPECIAL + i]
+        green += k.max(0.0)
+        gold += (-k).max(0.0)
+        let rank = k.abs()
+        s[PRICE + i] = if rank >= 3.0 { 0.0 } else if rank == 2.0 {
+            if s[RESCUED + i / 2] == 1.0 { 43.0 } else { -1.0 }
+        } else { 8.0 + 12.0 * rank }
+    }
+    s[MOSS] = green
+    s[FOUNDRY] = gold
+}
+
+priv fn commission(mut s: [f64], arg: u64) -> bool {
+    if arg >= 20 { return false }
+    let i = arg % 10
+    let total = s[PRICE + i]
+    if s[GRAFT + i] <= 0.0 || total <= 0.0 || s[BRASS] < total { return false }
+    let kind: f64 = if arg < 10 { 1.0 } else { -1.0 }
+    if s[SPECIAL + i] * kind < 0.0 { return false }
+    s[SPECIAL + i] += kind
+    s[BRASS] -= total
+    prices(mut s)
+    emit(mut s, 20.0, arg.to_f64())
+    true
+}
+
+priv fn lost_route(mut s: [f64]) {
+    if s[ESCORT] > 0.0 {
+        let n = s[ESCORT].to_u64() - 1
+        hollow_route(mut s, n, true)
+        s[TASK] = 13.0
+    } else {
+        let best = 1e6
+        for i in 0..FRY.len() {
+            let p = FRY[i]
+            let d = gap(s, p[0], p[1])
+            if d < best && s[RESCUED + i] == 0.0 {
+                best = d
+                mark(mut s, 12.0, p[0], p[1], i)
+            }
+        }
+    }
+}
+
+priv fn escort(mut s: [f64], dt: f64) {
+    if s[ESCORT] == 0.0 { return }
+    let n = s[ESCORT].to_u64() - 1
+    // A slightly underdamped lead. The fry swims at your stern when still.
+    let u = s[X] - s[FACE] * 65.0 - s[FRY_X]
+    let v = s[Y] + 39.0 - s[FRY_Y]
+    s[FRY_VX] += (u * 30.0 - s[FRY_VX] * 8.2) * dt
+    s[FRY_VY] += (v * 30.0 - s[FRY_VY] * 8.2) * dt
+    s[FRY_X] += s[FRY_VX] * dt
+    s[FRY_Y] += s[FRY_VY] * dt
+    for j in 0..2 {
+        let i = 2 * n + j
+        let p = SOCKETS[i]
+        if s[GRAFT + i] > 0.0 && gap(s, p[0], p[1]) < 150.0 {
+            s[RESCUED + n] = 1.0
+            s[ESCORT] = 0.0
+            s[SAVED] += 1.0
+            s[BRASS] += 25.0
+            s[AIR] = s[TANK]
+            prices(mut s)
+            emit(mut s, 22.0, n.to_f64())
+            break
+        }
+    }
+}

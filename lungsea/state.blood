@@ -1,0 +1,148 @@
+namespace lungsea
+
+// Public indices in the shared Float64 save frame. scripts/bind.mjs extracts
+// these for the browser. Only Blood writes simulation data during a dive.
+pub const X: u64 = 0
+pub const Y: u64 = 1
+pub const VX: u64 = 2
+pub const VY: u64 = 3
+pub const TIME: u64 = 4
+pub const AIR: u64 = 5
+pub const TANK: u64 = 6
+pub const BRASS: u64 = 7
+pub const VALVES: u64 = 8
+pub const PHASE: u64 = 9
+pub const REEFS: u64 = 10
+pub const PULSE: u64 = 11
+pub const SURGE: u64 = 12
+pub const BOOST: u64 = 13
+pub const HURT: u64 = 14
+pub const FLASH_X: u64 = 15
+pub const FLASH_Y: u64 = 16
+pub const FACE: u64 = 17
+pub const TIDE: u64 = 18
+pub const FLOW_X: u64 = 19
+pub const FLOW_Y: u64 = 20
+pub const REGION: u64 = 21
+pub const BERTH: u64 = 22
+pub const LOST: u64 = 23
+pub const DIVES: u64 = 24
+pub const REELED: u64 = 25
+pub const FREIGHT: u64 = 26
+pub const INCOME: u64 = 27
+pub const HOOK: u64 = 28
+pub const SPOOL: u64 = 29
+pub const TARGET: u64 = 30
+pub const ACTION: u64 = 31
+pub const DIST: u64 = 32
+pub const REACH: u64 = 33
+pub const TASK: u64 = 34
+pub const GOAL_X: u64 = 35
+pub const GOAL_Y: u64 = 36
+pub const GOAL_ID: u64 = 37
+pub const BRANCH: u64 = 38
+pub const DEEP_PIN: u64 = 39
+pub const MID_PIN: u64 = 40
+pub const TOP_PIN: u64 = 41
+pub const TOWN: u64 = 42
+pub const TENSION: u64 = 43
+pub const TIMER: u64 = 44
+pub const BUOY: u64 = 45
+pub const BEST: u64 = 46
+pub const WINS: u64 = 47
+pub const DISCOVERED: u64 = 48
+pub const IMPACT: u64 = 49
+pub const LAMP_RANGE: u64 = 50
+pub const LAMP_CD: u64 = 51
+pub const JET_CD: u64 = 52
+pub const GUARD: u64 = 53
+pub const DEEPEST: u64 = 54
+pub const STAMPS: u64 = 55
+pub const HIT_BY: u64 = 56
+pub const TOW_V: u64 = 57
+pub const ASSIST: u64 = 58
+pub const YIELD: u64 = 59
+pub const REEL_X: u64 = 60
+pub const REEL_Y: u64 = 61
+pub const DRIVE_X: u64 = 62
+pub const DRIVE_Y: u64 = 63
+pub const TOTAL_AIR: u64 = 64
+pub const WORK: u64 = 65
+pub const LEVELS: u64 = 66
+
+// Four levels, prices and then fixed-size tables. Times are in seconds.
+pub const STAYS: u64 = 70     // chains cast off during the tow
+pub const STRAIN: u64 = 71    // this chain is taut and ready to release
+pub const COST: u64 = 72
+pub const GLOW: u64 = 76      // left and right Nightwell bloom window
+pub const PIP_X: u64 = 78
+pub const PIP_Y: u64 = 79
+pub const GRAFT: u64 = 80      // 10 ages, zero for bare hollows
+pub const PICKED: u64 = 90     // 44 cooldowns
+pub const SEEN: u64 = 134      // 10 catalogue flags
+pub const FISH: u64 = 144      // 10 triples of x, y, curiosity
+pub const HAZARD: u64 = 174    // 35 quartets of x, y, strength, stun time
+pub const GATES: u64 = 314     // 21 membrane latches
+pub const PEARL: u64 = 335     // reachable air pearl on a low tank
+pub const SPECIAL: u64 = 336  // signed rank, positive for garden, negative for salvage
+pub const PRICE: u64 = 346    // local expansion price
+pub const RESCUED: u64 = 356  // five flags
+pub const ESCORT: u64 = 361   // 1..5 while transporting a fry
+pub const FRY_X: u64 = 362
+pub const FRY_Y: u64 = 363
+pub const FRY_VX: u64 = 364
+pub const FRY_VY: u64 = 365
+pub const SAVED: u64 = 366
+pub const FOUNDRY: u64 = 367
+pub const MOSS: u64 = 368
+pub const NEXT_VALVE: u64 = 369
+pub const SWELL: u64 = 370     // 12 breathing wall radii
+pub const PIP: u64 = 382       // an apprentice after all four optional dives
+pub const PIP_GOAL: u64 = 383  // cache + 1 going out, negative on the way back
+pub const LOG: u64 = 384       // event count, then pairs of type and data
+pub const SIZE: u64 = 432
+
+// The one-shot queue is drained after every simulation step.
+priv fn emit(mut s: [f64], kind: f64, detail: f64) {
+    let i = LOG + 1 + 2 * s[LOG].to_u64()
+    if i + 1 < SIZE {
+        s[i] = kind
+        s[i + 1] = detail
+        s[LOG] += 1.0
+    }
+}
+
+priv fn norm(a: f64, b: f64) -> f64 {
+    (a * a + b * b).sqrt()
+}
+
+priv fn gap(s: [f64], x: f64, y: f64) -> f64 {
+    norm(s[X] - x, s[Y] - y)
+}
+
+priv fn level(s: [f64], n: u64) -> f64 {
+    s[LEVELS + n]
+}
+
+// Zero-based lobe numbers. A lobe fills as soon as either hollow is live.
+priv fn live(s: [f64], lobe: u64) -> bool {
+    s[GRAFT + lobe * 2] > 0.0 || s[GRAFT + lobe * 2 + 1] > 0.0
+}
+
+priv fn latch(mut s: [f64], n: u64, open: bool) {
+    if open { s[GATES + n] = 1.0 }
+}
+
+priv fn open_passages(mut s: [f64]) {
+    latch(mut s, 1, live(s, 0))
+    latch(mut s, 2, live(s, 1))
+    latch(mut s, 3, live(s, 2))
+    latch(mut s, 4, live(s, 1) && live(s, 2))
+    latch(mut s, 5, live(s, 3))
+    latch(mut s, 6, live(s, 4))
+    latch(mut s, 7, live(s, 3))
+    latch(mut s, 9, s[PHASE] >= 6.0)
+    for i in 0..SOCKETS.len() {
+        latch(mut s, 11 + i, s[GRAFT + i] > 0.0)
+    }
+}

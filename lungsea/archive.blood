@@ -1,0 +1,85 @@
+namespace lungsea
+
+// Saved dives may be interrupted at any tick, even with a taut line. Check
+// indices and gameplay invariants before letting a restored frame run.
+priv fn whole(x: f64, last: f64) -> bool {
+    x >= 0.0 && x <= last && x == x.floor()
+}
+
+priv fn line_id(id: f64) -> bool {
+    whole(id, 405.0) && (id <= 44.0 || (id >= 101.0 && id <= 110.0) ||
+        (id >= 200.0 && id <= 210.0) || id == 300.0 || id >= 401.0)
+}
+
+@export("dive_valid")
+pub fn valid(s: [f64]) -> bool {
+    if s.len() != SIZE { return false }
+    for i in 0..LOG {
+        if !s[i].is_finite() || s[i].abs() >= 1e10 { return false }
+    }
+    if s[X] < 0.0 || s[X] > 6400.0 || s[Y] < -2020.0 || s[Y] > 6850.0 ||
+        s[VX].abs() > 5600.0 || s[VY].abs() > 5600.0 || s[TIME] < 0.0 { return false }
+    if !whole(s[PHASE], 7.0) || !whole(s[REGION], 6.0) || !whole(s[DISCOVERED], 127.0) ||
+        !whole(s[BRANCH], 4.0) || !whole(s[GOAL_ID], 43.0) || !whole(s[TASK], 14.0) ||
+        !whole(s[WORK], 3.0) || !whole(s[BUOY], 10.0) || !whole(s[ESCORT], 5.0) ||
+        !whole(s[STAYS], 3.0) || !whole(s[BERTH], 10.0) || !whole(s[ACTION], 10.0) ||
+        !whole(s[ASSIST], 2.0) || !whole(s[LOST], 1.0) || !line_id(s[HOOK]) || !line_id(s[TARGET]) {
+        return false
+    }
+    if s[HOOK] > 0.0 && s[TARGET] != s[HOOK] { return false }
+    if !whole(s[PEARL], 44.0) { return false }
+    if s[PEARL] > 0.0 && CACHES[s[PEARL].to_u64() - 1][2] != 3.0 { return false }
+    if s[ACTION] == 1.0 && (s[TARGET] <= 0.0 || s[TARGET] > 44.0) { return false }
+    if s[TASK] == 9.0 && s[GOAL_ID] > 9.0 { return false }
+    if s[BRASS] < 0.0 || s[VALVES] < 0.0 || s[AIR] < 0.0 || s[AIR] > s[TANK] ||
+        s[TOWN] < 3200.0 || s[TOWN] > 4490.0 || s[SPOOL] < 0.0 || s[SPOOL] > 1.0 { return false }
+    if s[BERTH] > 0.0 && s[GRAFT + s[BERTH].to_u64() - 1] <= 0.0 { return false }
+    for i in 0..4 {
+        if !whole(level(s, i), 3.0) { return false }
+    }
+    if s[TANK] != 46.0 + 17.0 * level(s, 0) { return false }
+    let reefs: f64 = 0.0
+    let notes: f64 = 0.0
+    let fry: f64 = 0.0
+    for i in 0..10 {
+        if s[GRAFT + i] < 0.0 || !whole(s[SEEN + i], 1.0) || !whole(s[SPECIAL + i].abs(), 3.0) {
+            return false
+        }
+        if s[GRAFT + i] > 0.0 { reefs += 1.0 }
+        notes += s[SEEN + i]
+    }
+    for i in 0..5 {
+        if !whole(s[RESCUED + i], 1.0) { return false }
+        fry += s[RESCUED + i]
+    }
+    if s[REEFS] != reefs || s[STAMPS] != notes || s[SAVED] != fry { return false }
+    if !whole(s[PIP], 1.0) || !whole(s[PIP_GOAL].abs(), 44.0) { return false }
+    if s[PIP] > 0.0 && (s[PHASE] != 7.0 || !survey_complete(s)) { return false }
+    if s[PIP_GOAL] != 0.0 {
+        if s[PIP] == 0.0 || CACHES[s[PIP_GOAL].abs().to_u64() - 1][2] != 2.0 { return false }
+    }
+    for i in 0..3 {
+        let pin = s[DEEP_PIN + i]
+        if !whole(pin, 10.0) { return false }
+        if s[PHASE] >= 2.0 + i.to_f64() && pin == 0.0 { return false }
+        if pin > 0.0 && s[GRAFT + pin.to_u64() - 1] <= 0.0 { return false }
+    }
+    if s[GATES] != 0.0 { return false }
+    for i in 1..21 {
+        if !whole(s[GATES + i], 1.0) { return false }
+    }
+    true
+}
+
+test "a damaged index or impossible berth cannot be loaded" {
+    let s: [f64; 432] = [0.0; 432]
+    fresh(mut s)
+    assert valid(s)
+    simulate(mut s, 0.0, 0.0, 1, 0)
+    assert valid(s)
+    s[HOOK] = 401.5
+    assert !valid(s)
+    s[HOOK] = 1.0
+    s[BERTH] = 6.0
+    assert !valid(s)
+}

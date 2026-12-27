@@ -1,0 +1,192 @@
+namespace lungsea
+
+// Every flash samples the animals where the light actually fell. Curious
+// animals shadow the vehicle for a few seconds before returning to their shoal.
+priv fn illuminate(mut s: [f64]) {
+    if s[PULSE] > 0.0 { return }
+    s[PULSE] = s[LAMP_CD]
+    s[FLASH_X] = s[X]
+    s[FLASH_Y] = s[Y]
+    emit(mut s, 4.0, 0.0)
+    for n in 0..2 {
+        let p = SOCKETS[8 + n]
+        if gap(s, p[0], p[1]) < s[LAMP_RANGE] && reaches(s, p[0], p[1]) {
+            s[GLOW + n] = 9.0
+        }
+    }
+    for i in 0..FAUNA.len() {
+        let j = FISH + i * 3
+        if gap(s, s[j], s[j + 1]) < s[LAMP_RANGE] && reaches(s, s[j], s[j + 1]) {
+            s[j + 2] = 7.0
+            if s[SEEN + i] == 0.0 {
+                s[SEEN + i] = 1.0
+                s[STAMPS] += 1.0
+                s[BRASS] += 3.0
+                emit(mut s, 5.0, i.to_f64())
+            }
+        }
+    }
+    for i in 0..SHOALS.len() {
+        let j = HAZARD + 4 * i
+        if SHOALS[i][2] != 2.0 && gap(s, s[j], s[j + 1]) < s[LAMP_RANGE] + 50.0 {
+            s[j + 3] = 2.75 + 0.5 * level(s, 2)
+        }
+    }
+}
+
+priv fn specimens(mut s: [f64], dt: f64) {
+    for i in 0..FAUNA.len() {
+        let j = FISH + i * 3
+        let f = FAUNA[i]
+        let t = s[TIME] * 0.69 + i.to_f64() * 3.1
+        let a = s[j + 2]
+        let target_x = f[0] + t.sin() * f[2]
+        let target_y = f[1] + (t * 1.66).cos() * 46.0
+        if a > 0.0 {
+            let hold = (a / 1.5).min(1.0)
+            let nx = s[X] + 126.0 * (t * 2.2).cos()
+            let ny = s[Y] + 79.0 * (t * 2.9).sin()
+            target_x += ((nx - f[0]).clamp(-380.0, 380.0) + f[0] - target_x) * hold
+            target_y += ((ny - f[1]).clamp(-290.0, 290.0) + f[1] - target_y) * hold
+            s[j + 2] = (a - dt).max(0.0)
+        }
+        let chase = if dt == 0.0 { 1.0 } else { dt * 2.75 }
+        s[j] += (target_x - s[j]) * chase
+        s[j + 1] += (target_y - s[j + 1]) * chase
+    }
+}
+
+// Air is the one survival resource. Collisions with scenery only bounce.
+// Hazards vent the tank. An initial impulse and recovery window prevent stunlock.
+priv fn strike(mut s: [f64], kind: f64, x: f64, y: f64, loss: f64) {
+    if s[GUARD] > 0.0 || s[BOOST] > 0.0 || s[HURT] > 0.0 { return }
+    s[HURT] = 1.7
+    s[HIT_BY] = kind
+    let d = gap(s, x, y).max(0.01)
+    let scale = if s[ASSIST] == 1.0 { 0.26 } else { 1.0 }
+    s[VX] += (s[X] - x) / d * 276.0 * scale
+    s[VY] += (s[Y] - y) / d * 276.0 * scale
+    if s[ASSIST] != 1.0 {
+        let amount = if s[ASSIST] == 2.0 { loss * 1.45 } else { loss }
+        s[AIR] = (s[AIR] - amount).max(0.0)
+    }
+    emit(mut s, 6.0, kind)
+}
+
+priv fn shoals(mut s: [f64], dt: f64) {
+    for i in 0..SHOALS.len() {
+        let h = SHOALS[i]
+        let j = HAZARD + i * 4
+        let t = s[TIME] + h[4]
+        let x = h[0]
+        let y = h[1]
+        let power = 1.0
+        s[j + 3] = (s[j + 3] - dt).max(0.0)
+        let dormant = s[j + 3] > 0.0
+        if h[2] == 1.0 {
+            // Sting nets slowly cross the passage. Touching the tendrils hurts too.
+            x += h[3] * (t * 0.7).sin()
+            y += 37.0 * (t * 1.3).sin()
+            if !dormant && norm(x - s[X], (y + 24.0 - s[Y]) * 0.72) < 61.0 {
+                strike(mut s, 1.0, x, y, 8.0)
+            }
+        } else if h[2] == 2.0 {
+            // A vent glows before the top quarter of its cycle erupts.
+            power = 0.5 + 0.5 * (t * 1.36).sin()
+            if power > 0.76 && (s[X] - x).abs() < 64.0 && s[Y] < y + 28.0 && s[Y] > y - power * h[3] {
+                strike(mut s, 2.0, x, y + 15.0, 9.5)
+            }
+        } else if h[2] == 3.0 {
+            // The feather comb opens between breaths. A flash retracts it.
+            power = ((t * 1.5).cos() * 0.58 + 0.54).clamp(0.02, 1.0)
+            if !dormant && gap(s, x, y) < 26.0 + power * h[3] {
+                strike(mut s, 3.0, x, y, 9.0)
+            }
+        } else {
+            // Hunters notice motion in the black water but lose a stationary pilot.
+            let tx = x + h[3] * (t * 0.85).sin()
+            let ty = y + 60.0 * (t * 1.4).sin()
+            power = 0.42
+            if !dormant && gap(s, x, y) < 435.0 && norm(s[VX], s[VY]) > 68.0 && reaches(s, s[j], s[j + 1]) {
+                tx = s[X]
+                ty = s[Y]
+                power = 1.0
+            }
+            let d = norm(tx - s[j], ty - s[j + 1]).max(0.01)
+            let speed = if dormant { 38.0 } else { 178.0 }
+            let u = if dt == 0.0 { 1.0 } else { (speed * dt / d).min(1.0) }
+            x = s[j] + u * (tx - s[j])
+            y = s[j + 1] + u * (ty - s[j + 1])
+            if !dormant && gap(s, x, y) < 61.0 {
+                strike(mut s, 4.0, x, y, 11.0)
+            }
+        }
+        s[j] = x
+        s[j + 1] = y
+        s[j + 2] = if dormant { 0.0 } else { power }
+    }
+}
+
+// A graft or a dock purchase changes the rate immediately, even while the
+// clock is paused. Deep skiffs and salvage co-ops bring in larger loads.
+priv fn income_rate(mut s: [f64]) {
+    let income = 0.0
+    for i in 0..SOCKETS.len() {
+        if s[GRAFT + i] > 0.0 {
+            income += 1.0 + (i / 2).to_f64() * 0.12 + (-s[SPECIAL + i]).max(0.0) * 0.65
+        }
+    }
+    s[YIELD] = income * (1.0 + 0.55 * level(s, 3)) / 24.0
+}
+
+priv fn breathe(mut s: [f64], dt: f64) {
+    let home = gap(s, s[TOWN], 505.0) < 185.0
+    let shelter = if home { 0.0 } else { -1.0 }
+    for i in 0..SOCKETS.len() {
+        if s[GRAFT + i] > 0.0 {
+            s[GRAFT + i] += dt
+            let rank = s[SPECIAL + i]
+            let radius = 155.0 + 82.0 * rank.max(0.0)
+            if gap(s, SOCKETS[i][0], SOCKETS[i][1]) <= radius {
+                shelter = (i + 1).to_f64()
+                if rank > 0.0 {
+                    s[GUARD] = 1.0 + rank * 2.0
+                    s[SURGE] = (s[SURGE] - rank * dt * 2.0).max(0.0)
+                }
+            }
+        }
+    }
+    s[INCOME] += dt * s[YIELD]
+    if s[INCOME] >= 1.0 {
+        s[INCOME] -= 1.0
+        s[BRASS] += 1.0
+        s[FREIGHT] += 1.0
+        emit(mut s, 7.0, s[FREIGHT])
+        if s[FOUNDRY] > 0.0 && s[VALVES] < (1.0 + (s[FOUNDRY] / 3.0).floor()).min(3.0) {
+            s[NEXT_VALVE] += 1.0
+            if s[NEXT_VALVE] >= 5.0 {
+                s[NEXT_VALVE] = 0.0
+                s[VALVES] += 1.0
+                emit(mut s, 23.0, s[VALVES])
+            }
+        }
+    }
+    if shelter >= 0.0 {
+        s[GUARD] = s[GUARD].max(1.0)
+        if s[BERTH] != shelter {
+            s[BERTH] = shelter
+            emit(mut s, 8.0, shelter)
+        }
+        s[AIR] = (s[AIR] + s[TANK] * dt * 0.85).min(s[TANK])
+    } else if s[ASSIST] != 1.0 && s[PHASE] != 5.0 {
+        let rate = if s[ASSIST] == 2.0 { 1.56 } else { 1.0 }
+        let work = 0.82 + 0.21 * norm(s[DRIVE_X], s[DRIVE_Y]) + s[Y].max(0.0) * 0.000064
+        s[AIR] = (s[AIR] - dt * rate * work).max(0.0)
+        s[TOTAL_AIR] += dt * rate * work
+    }
+    if s[ASSIST] == 1.0 { s[AIR] = s[TANK] }
+    if s[AIR] <= 0.0 {
+        s[LOST] = 1.0
+        emit(mut s, 9.0, s[BERTH])
+    }
+}

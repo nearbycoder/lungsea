@@ -1,0 +1,63 @@
+namespace lungsea
+
+// One more visitor, after the restoration, survey, rescues and buoy circuit.
+// This is an optional return to the heart. It never blocks the rescue of town.
+priv fn survey_complete(s: [f64]) -> bool {
+    s[REEFS] == 10.0 && s[STAMPS] == 10.0 && s[SAVED] == 5.0 && s[WINS] >= 1.0
+}
+
+priv fn homecoming(s: [f64]) -> bool {
+    survey_complete(s) && s[BUOY] == 0.0 && s[PIP] == 0.0
+}
+
+priv fn apprentice(mut s: [f64], dt: f64) {
+    // Pip can carry small loose scrap. Leave air pearls and valves alone.
+    let job = s[PIP_GOAL]
+    if job == 0.0 {
+        let best = 422.0
+        for i in 0..CACHES.len() {
+            let p = CACHES[i]
+            let id = (i + 1).to_f64()
+            if p[2] != 2.0 || s[PICKED + i] > 0.0 || s[HOOK] == id { continue }
+            let d = gap(s, p[0], p[1])
+            if d < best && reaches(s, p[0], p[1]) {
+                best = d
+                job = id
+            }
+        }
+    }
+    let x = s[X]
+    let y = s[Y]
+    if job > 0.0 {
+        let i = job.to_u64() - 1
+        let p = CACHES[i]
+        if s[HOOK] == job || s[PICKED + i] > 0.0 || gap(s, p[0], p[1]) > 550.0 || !reaches(s, p[0], p[1]) {
+            job = 0.0
+        } else {
+            x = p[0]
+            y = p[1]
+        }
+    }
+    if job == 0.0 {
+        x -= s[FACE] * (77.0 + 14.0 * (s[TIME] * 2.7).sin())
+        y -= 33.0 + 24.0 * (s[TIME] * 1.8).cos()
+    }
+    let dx = x - s[PIP_X]
+    let dy = y - s[PIP_Y]
+    let distance = norm(dx, dy).max(0.01)
+    let speed = if job == 0.0 { 4.3 * distance } else { 416.0 }
+    let step = (speed * dt / distance).min(1.0)
+    s[PIP_X] += step * dx
+    s[PIP_Y] += step * dy
+    if job > 0.0 && distance < 18.0 {
+        // Reserve this wreck once. The brass is due when the fry gets back.
+        s[PICKED + job.to_u64() - 1] = 68.0
+        job = -job
+        target(mut s)
+    } else if job < 0.0 && distance < 53.0 {
+        s[BRASS] += 7.0
+        emit(mut s, 25.0, 7.0)
+        job = 0.0
+    }
+    s[PIP_GOAL] = job
+}

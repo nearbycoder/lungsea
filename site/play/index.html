@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lungsea · Pilot the Lantern</title>
+<meta name="description" content="Dive into the breathing caves of a sleeping island. A free underwater adventure with a living salvage network.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#041c30">
+<link rel="icon" href="../media/seal.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../media/cover.webp" as="image">
+<link rel="stylesheet" href="../type.css">
+<link rel="stylesheet" href="./dive.css">
+<script type="module" src="./main.js"></script>
+</head>
+<body>
+<main id="dive">
+  <canvas id="water" tabindex="-1" role="img" aria-label="Side view of Lantern in the flooded caverns of Bellweather Island"></canvas>
+  <div id="hud" hidden>
+    <div id="meters">
+      <div class="air frame">
+        <span class="o2">O₂</span>
+        <div id="airbar" role="meter" aria-label="Air in tank" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <strong id="oxygen">100%</strong>
+      </div>
+      <div class="place"><span id="depth"></span><span id="location"></span></div>
+      <div id="breath"><span data-icon="current" data-size="16"></span> <span id="tide"></span><i></i></div>
+    </div>
+    <div id="instruments">
+      <div class="frame inventory">
+        <span data-icon="valve"></span><b id="valves"></b><span data-icon="gear"></span><b id="brass"></b>
+      </div>
+      <button class="circle" aria-label="Open dive chart" title="Chart (M)" data-do="chart"><span data-icon="map"></span></button>
+      <button class="circle" aria-label="Fit upgrades" title="Outfit (U)" data-do="dock" id="fit"><span data-icon="upgrade"></span></button>
+      <button class="circle" aria-label="Pause" title="Pause (Esc)" data-do="pause"><span data-icon="pause"></span></button>
+    </div>
+    <div id="assignment">
+      <div id="mission" class="kicker"></div>
+      <strong id="objective" aria-live="polite"></strong>
+      <div id="hint"></div>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <div id="caption" aria-live="polite" hidden></div>
+    <div id="stick" aria-hidden="true"><i></i></div>
+    <div id="controls" role="group" aria-label="Pilot actions">
+      <button data-act="brake" title="Hold to brake"><i data-icon="brake"></i><span>Brake</span><kbd data-binding="brake"></kbd></button>
+      <button data-act="surge" title="Surge"><i data-icon="surge"></i><span>Surge</span><kbd data-binding="surge"></kbd></button>
+      <button data-act="flash" title="Flash the lamp"><i data-icon="flash"></i><span>Flash</span><kbd data-binding="flash"></kbd></button>
+      <button data-act="winch" title="Operate the winch"><i data-icon="hook"></i><span>Winch</span><kbd data-binding="winch"></kbd></button>
+    </div>
+    <div id="tool" hidden></div>
+  </div>
+  <section id="panel" tabindex="-1" aria-labelledby="screenHeading">
+    <div class="loading"><div class="spinner"></div><h1 id="screenHeading">Lungsea</h1><p id="loading-text">Opening the chart…</p></div>
+  </section>
+  <noscript>Lungsea needs JavaScript and WebAssembly. <a href="../">Return to the dive log</a></noscript>
+</main>
+</body>
+</html>

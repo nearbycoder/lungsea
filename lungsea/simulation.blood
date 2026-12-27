@@ -1,0 +1,154 @@
+namespace lungsea
+
+test "the first catch pays for a permanent module without spending the valve" {
+    let s: [f64; 432] = [0.0; 432]
+    fresh(mut s)
+    assert s[TASK] == 1.0
+    assert !command(mut s, 1, 0)
+    simulate(mut s, 0.0, 0.0, 1, 0)
+    assert s[HOOK] == 1.0
+    for _ in 0..60 { simulate(mut s, 0.0, 0.0, 8, 0) }
+    assert s[REELED] == 1.0
+    assert s[TASK] == 2.0
+    assert command(mut s, 1, 1)
+    assert s[VALVES] == 1.0
+    assert s[BRASS] == 0.0
+    assert s[JET_CD] < 3.0
+    assert s[COST + 1] == 10.0
+}
+
+test "a bare socket accepts at most one valve and links a permanent skiff" {
+    let s: [f64; 432] = [0.0; 432]
+    fresh(mut s)
+    graft(mut s, 0)
+    assert !live(s, 0)
+    s[VALVES] = 2.0
+    graft(mut s, 1)
+    graft(mut s, 1)
+    assert s[VALVES] == 1.0
+    assert s[REEFS] == 1.0
+    assert s[GATES + 1] == 1.0
+    assert s[GATES + 12] == 1.0
+    assert s[GATES + 11] == 0.0
+    assert command(mut s, 3, 2)
+    assert !command(mut s, 3, 1)
+    for _ in 0..1500 { simulate(mut s, 0.0, 0.0, 8, 0) }
+    assert s[FREIGHT] == 1.0
+    assert s[BRASS] == 1.0
+}
+
+test "each side of the lung is needed for the passage to the comb" {
+    let s: [f64; 432] = [0.0; 432]
+    fresh(mut s)
+    s[VALVES] = 4.0
+    graft(mut s, 0)
+    graft(mut s, 2)
+    graft(mut s, 3)
+    assert s[GATES + 4] == 0.0
+    graft(mut s, 5)
+    assert s[GATES + 4] == 1.0
+    assert next_branch(s) == 3
+    assert s[GATES + 9] == 0.0
+}
+
+test "a glancing blow preserves tangential momentum and sealed tissue blocks the line" {
+    let s: [f64; 432] = [0.0; 432]
+    fresh(mut s)
+    s[X] = 3200.0
+    s[Y] = 1280.0
+    s[VX] = 120.0
+    s[VY] = 211.0
+    wall(mut s, [2820.0, 1430.0, 3580.0, 1430.0, 134.0, 0.0])
+    assert s[Y] == 1268.0
+    assert s[VY] < 0.0
+    assert s[VX] == 120.0
+    assert !reaches(s, 3200.0, 1660.0)
+}
+
+test "an emergency return keeps cargo and the last safe berth" {
+    let s: [f64; 432] = [0.0; 432]
+    fresh(mut s)
+    s[VALVES] = 2.0
+    graft(mut s, 1)
+    s[AIR] = 0.005
+    s[Y] = 915.0
+    simulate(mut s, 0.0, 0.0, 0, 0)
+    assert s[LOST] == 1.0
+    let t = s[TIME]
+    simulate(mut s, 1.0, 1.0, 2, 0)
+    assert s[TIME] == t
+    assert command(mut s, 2, 0)
+    assert s[X] == SOCKETS[1][0]
+    assert s[AIR] == s[TANK]
+    assert s[VALVES] == 1.0
+    assert s[DIVES] == 2.0
+}
+
+test "a slack line cannot slip a stay" {
+    let s: [f64; 432] = [0.0; 432]
+    fresh(mut s)
+    s[PHASE] = 5.0
+    s[TOWN] = 3440.0
+    s[X] = 3500.0
+    tow(mut s, 0.016, true)
+    assert s[STAYS] == 0.0
+    s[X] = 3910.0
+    tow(mut s, 0.016, true)
+    assert s[STAYS] == 1.0
+    assert s[GATES + 9] == 0.0
+    assert !command(mut s, 3, 0)
+}
+
+test "alveoli contract on exhale and their flesh blocks a line" {
+    let s: [f64; 432] = [0.0; 432]
+    fresh(mut s)
+    s[TIDE] = -0.48
+    expand(mut s)
+    let full = s[SWELL + 4]
+    s[TIDE] = 1.0
+    expand(mut s)
+    assert s[SWELL + 4] + 100.0 < full
+    s[GATES + 4] = 1.0
+    s[X] = 3150.0
+    s[Y] = 3268.0
+    assert reaches(s, 3050.0, 3268.0)
+    s[TIDE] = -0.48
+    expand(mut s)
+    assert !reaches(s, 3050.0, 3268.0)
+}
+
+test "a low tank shows the air bearing and a pearl can only be used once" {
+    let s: [f64; 432] = [0.0; 432]
+    fresh(mut s)
+    s[X] = CACHES[41][0] + 45.0
+    s[Y] = CACHES[41][1]
+    target(mut s)
+    assert s[PEARL] == 0.0
+    s[AIR] = 8.0
+    simulate(mut s, 0.0, 0.0, 9, 0)
+    assert s[PEARL] == 42.0
+    assert s[HOOK] == 42.0
+    for _ in 0..60 { simulate(mut s, 0.0, 0.0, 8, 0) }
+    assert s[AIR] > 35.0
+    assert s[PEARL] == 0.0
+    assert s[PICKED + 41] > 27.0
+    assert s[BRASS] == 0.0
+}
+
+test "the desk quotes the new delivery rate before the clock runs" {
+    let s: [f64; 432] = [0.0; 432]
+    fresh(mut s)
+    s[VALVES] = 1.0
+    s[BRASS] = 12.0
+    graft(mut s, 0)
+    let base = s[YIELD]
+    assert base > 0.0
+    assert command(mut s, 1, 3)
+    let early = s[YIELD]
+    assert early > base * 1.54
+    assert command(mut s, 6, 10)
+    assert s[YIELD] > early * 1.64
+    assert s[BRASS] == 0.0
+    assert s[FREIGHT] == 0.0
+    assert s[TIME] == 0.0
+}

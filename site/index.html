@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lungsea · A little sub in a sleeping island</title>
+<meta name="description" content="Pilot a brass bathysphere inside a living island. Catch the current, grow oxygen reefs, and tow a whole town to safety in this free underwater game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#031a30">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lungsea">
+<meta property="og:title" content="Lungsea · A little sub in a sleeping island">
+<meta property="og:description" content="A lost harbour, five flooded airways, and one brass hook. Play a free underwater adventure in your browser.">
+<meta property="og:url" content="https://nearbycoder.github.io/lungsea/">
+<meta property="og:image" content="https://nearbycoder.github.io/lungsea/media/cover.webp">
+<meta property="og:image:alt" content="A little yellow sub sends a shaft of light into the pink cilia inside a vast underwater lung.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="./media/seal.svg">
+<link rel="preload" href="./media/cover.webp" as="image">
+<link rel="preload" href="./fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./type.css">
+<link rel="stylesheet" href="./log.css">
+<script type="module" src="./log.js"></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to the dive</a>
+<div class="cover" id="top">
+  <canvas id="plankton" aria-hidden="true"></canvas>
+  <header class="mast wrap">
+    <a class="station" href="#top">
+      <span class="seal" data-crest></span>
+      <span><strong>Highwater</strong> <i>Field Station</i><span class="accessible">Back to the top</span></span>
+    </a>
+    <nav id="menu" aria-label="Field guide">
+      <a href="#log">Dive log</a>
+      <a href="#calls">Hydrophone</a>
+      <a href="#helm">Controls</a>
+      <a href="https://github.com/nearbycoder/lungsea" class="source-link" target="_blank" rel="noopener">Source <span data-icon="exit" data-size="16"></span></a>
+    </nav>
+    <button id="hamburger" type="button" aria-controls="menu" aria-expanded="false"><span>Menu</span><i></i></button>
+  </header>
+  <main id="main" class="intro wrap">
+    <div class="tag kicker"><i></i>A free underwater adventure</div>
+    <h1 class="wordmark">Lungsea</h1>
+    <p>Pilot a tiny yellow sub through a sleeping island. Grow living reefs and help a whole town find its way home.</p>
+    <div class="primary">
+      <a class="launch" href="./play/"><span data-icon="play"></span>Play now</a>
+      <a href="./media/trailer-720.mp4" class="watch" id="watch" aria-haspopup="dialog"><span class="disc" data-icon="play" data-size="16"></span>Watch trailer <small>1:00</small></a>
+    </div>
+  </main>
+  <nav class="cover-foot wrap" aria-label="Start exploring">
+    <a href="#log" class="turn-page"><span data-icon="down" data-size="17"></span>Ruth’s field notes</a>
+    <button id="ocean" aria-pressed="false" type="button"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="ocean-label">Water sounds off</span></button>
+  </nav>
+  <div class="rip" aria-hidden="true"></div>
+</div>
+
+<div class="paper">
+  <section id="log" aria-labelledby="log-name" class="wrap leaf">
+    <div class="ruling">
+      <h2 class="kicker" id="log-name"><span data-icon="book" data-size="20"></span> Dive log</h2>
+      <i></i><span>Bellweather Island</span>
+    </div>
+    <div class="entry">
+      <figure id="photograph">
+        <button type="button" id="zoom" aria-label="Expand the current gameplay screenshot" aria-haspopup="dialog">
+          <img id="photo" src="./media/bellmouth.webp" width="1600" height="900" loading="lazy" alt="Lantern floats below the lighthouse beneath a glass dome, reaching toward a brass valve.">
+          <span data-icon="expand" data-size="18"></span>
+        </button>
+        <figcaption><span id="plate">Fig. 1 &nbsp; Bellmouth</span><small>Gameplay</small></figcaption>
+      </figure>
+      <div class="notes">
+        <div aria-live="polite" id="excerpt">
+          <div class="entry-no kicker">Entry <span id="number">01</span> <i></i> <span id="fathoms">170 m</span></div>
+          <h3 id="chapter">The town that drifted</h3>
+          <p id="memory">Highwater broke its moorings in a gale. When I climbed the light at dawn, there were fish outside the windows. Then the walls took a breath.</p>
+          <p id="advice">Take Lantern. There’s a brass valve just below us. Reel it in and fit it to one of the pink hollows.</p>
+        </div>
+        <div class="byline"><em>Ruth</em><span>Keeper of Highwater Light</span></div>
+        <div class="folio-nav" aria-label="Read other entries" role="group">
+          <button type="button" class="round" data-shift="-1" aria-label="Previous entry"><span data-icon="back"></span></button>
+          <div class="folio-count"><span id="current">1</span> / 4</div>
+          <button type="button" class="round" data-shift="1" aria-label="Next entry"><span data-icon="arrow"></span></button>
+        </div>
+      </div>
+    </div>
+    <div class="index" role="group" aria-label="Select a dive log entry">
+      <button data-entry="0" aria-pressed="true"><span>01</span>Bellmouth</button>
+      <button data-entry="1" aria-pressed="false"><span>02</span>The Lattice</button>
+      <button data-entry="2" aria-pressed="false"><span>03</span>Cinder Kilns</button>
+      <button data-entry="3" aria-pressed="false"><span>04</span>Nightwell</button>
+    </div>
+  </section>
+
+  <section class="wrap gallery" id="calls" aria-labelledby="call-title">
+    <div class="ruling">
+      <p class="kicker"><span data-icon="radio" data-size="21"></span> Hydrophone</p><i></i><span>Acoustic survey</span>
+    </div>
+    <div class="gallery-intro">
+      <h2 id="call-title">Calls from <em>below</em></h2>
+      <p>Listen to each of the three specimens I found in the airways. There’s something else on the wire, too.</p>
+    </div>
+    <div class="specimens" role="group" aria-label="Play a field recording">
+      <button type="button" data-fish="0" aria-pressed="false">
+        <span class="sample" role="img" aria-label="Round spotted fish with pink fins carrying a tiny lamp"></span>
+        <span class="fish-name">Dew lantern</span><span class="latin">I &nbsp;·&nbsp; Nightwell</span>
+        <span class="signal"><i data-icon="play" data-size="13"></i><span class="wave"></span></span>
+      </button>
+      <button type="button" data-fish="1" aria-pressed="false">
+        <span class="sample" role="img" aria-label="Wide-eyed creature in a spiralling pink shell"></span>
+        <span class="fish-name">Kettle curl</span><span class="latin">II &nbsp;·&nbsp; Bellmouth</span>
+        <span class="signal"><i data-icon="play" data-size="13"></i><span class="wave"></span></span>
+      </button>
+      <button type="button" data-fish="2" aria-pressed="false">
+        <span class="sample" role="img" aria-label="Pale turquoise jellyfish with two ears and long tendrils"></span>
+        <span class="fish-name">Cinder kit</span><span class="latin">III &nbsp;·&nbsp; Cinder Kilns</span>
+        <span class="signal"><i data-icon="play" data-size="13"></i><span class="wave"></span></span>
+      </button>
+    </div>
+    <div class="listening">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <p id="heard" role="status">Three calls to collect</p>
+      <p id="transcript" aria-live="polite" hidden></p>
+      <button type="button" data-fish="3" class="mystery" aria-pressed="false" hidden>
+        <i data-icon="play" data-size="15"></i><span>A fourth signal</span>
+      </button>
+    </div>
+    <noscript>
+      <p>Listen to the <a href="./sound/dew.mp3">dew lantern</a>, <a href="./sound/curl.mp3">kettle curl</a> and <a href="./sound/kit.mp3">cinder kit</a>.</p>
+    </noscript>
+  </section>
+</div>
+<section class="blueprint" id="helm" aria-labelledby="pilot-title">
+  <div class="wrap">
+    <div class="ruling"><p class="kicker"><span data-icon="compass"></span> Pilot’s manual</p><i></i><span>Highwater lamp shop</span></div>
+    <div class="manual">
+      <figure class="study">
+        <div class="rigging">
+          <div class="compass-rose" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img loading="lazy" src="./media/study.webp" width="1040" height="1040" alt="Cutaway of Lantern, with brass winch and the two air tanks behind its yellow hull.">
+          <button aria-pressed="true" data-part="0" aria-label="1. Inspect the winch">1</button>
+          <button aria-pressed="false" data-part="1" aria-label="2. Inspect the air flasks">2</button>
+          <button aria-pressed="false" data-part="2" aria-label="3. Inspect the lamp">3</button>
+          <button aria-pressed="false" data-part="3" aria-label="4. Inspect the thrusters">4</button>
+        </div>
+        <figcaption aria-live="polite" id="designation"><b>1. Winch</b> One tap reels salvage or grafts a valve at a pink hollow. Keep close until the line holds.</figcaption>
+      </figure>
+      <div class="how">
+        <div class="kicker">Lantern · No. 01</div>
+        <h2 id="pilot-title">Take the helm</h2>
+        <div class="methods" role="group" aria-label="Input device">
+          <button data-scheme="key" aria-pressed="true">Keyboard</button>
+          <button data-scheme="mouse" aria-pressed="false">Mouse</button>
+          <button data-scheme="touch" aria-pressed="false">Touch</button>
+          <button data-scheme="pad" aria-pressed="false">Gamepad</button>
+        </div>
+        <div id="bindings">
+          <dl class="controls-list">
+            <div><dt>Steer</dt><dd>WASD / arrows</dd></div><div><dt>Winch</dt><dd>Space</dd></div>
+            <div><dt>Flash</dt><dd>F</dd></div><div><dt>Surge</dt><dd>Shift</dd></div>
+            <div><dt>Brake</dt><dd>C</dd></div><div><dt>Pause</dt><dd>Esc</dd></div>
+          </dl>
+        </div>
+        <p class="support">Choose <strong>Calm</strong> in Options for unlimited air. Captions, reduced motion and performance settings are available at any time.</p>
+      </div>
+    </div>
+    <div class="last-call">
+      <div><h2>The light is on.</h2><p>Free to play in your browser. Progress saves on this device.</p></div>
+      <a class="launch" href="./play/"><span data-icon="play"></span>Play Lungsea</a>
+    </div>
+  </div>
+</section>
+<footer class="colophon">
+  <div class="wrap">
+    <a href="#top" class="mark"><span class="seal" data-crest></span><span class="wordmark">Lungsea</span></a>
+    <p>By <a href="https://github.com/nearbycoder">nearbycoder</a></p>
+    <nav aria-label="Project links">
+      <a href="https://github.com/nearbycoder/lungsea">Source</a>
+      <a href="./credits.txt">License &amp; credits</a>
+      <a class="coffee" href="https://buymeacoffee.com/nearbycoder"><span data-icon="cup" data-size="18"></span> Buy Me a Coffee</a>
+    </nav>
+  </div>
+</footer>
+<dialog id="cinema" aria-labelledby="trailer-title">
+  <header><h2 id="trailer-title">Lungsea <em>·</em> Official trailer</h2>
+    <button type="button" id="cc" aria-pressed="true" aria-label="CC · English captions" title="English captions">CC</button>
+    <button type="button" data-close aria-label="Close trailer" class="round"><span data-icon="close"></span></button>
+  </header>
+  <video controls playsinline preload="none" poster="./media/cover.webp" width="1280" height="720">
+    <source src="./media/trailer-720.mp4" type="video/mp4">
+    <track default kind="captions" src="./media/trailer.vtt" srclang="en" label="English">
+    <a href="./media/trailer-720.mp4">Watch the trailer</a>
+  </video>
+  <details><summary>English transcript</summary>
+    <p><b>Ruth</b> I used to count the seconds between waves. One night, I got to sixty. And kept counting. So we sent one little light down. She found a forest. And a way to make the water breathe again.</p>
+    <p><b>The island</b> Little light. Are those your windows?</p>
+    <p><b>Ruth</b> Six hundred people asleep up here. One brass hook. And a whole town to move. Lungsea.</p>
+    <p class="files"><a href="./media/trailer-720.mp4" download>Download MP4</a> · <a href="./media/trailer.vtt" download>English WebVTT</a></p>
+  </details>
+</dialog>
+<dialog id="viewer" aria-label="Gameplay screenshots">
+  <header><h2 id="view-label">Bellmouth</h2><button type="button" data-close aria-label="Close picture" class="round"><span data-icon="close"></span></button></header>
+  <img id="large" alt="" width="1600" height="900">
+  <div class="view-controls"><button data-shift="-1"><span data-icon="back"></span> Previous</button><button data-shift="1">Next <span data-icon="arrow"></span></button></div>
+</dialog>
+</body>
+</html>
