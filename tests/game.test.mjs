@@ -79,7 +79,7 @@ test('all 32 sets of graft choices can reach daylight via normal inputs', async 
   }
 })
 
-test('finish, restore, complete all four jobs and bring home an apprentice', async () => {
+test('complete the story, all four jobs, the companion return and all 42 upgrades', async t => {
   let s = await boot()
   const p = new Pilot(s)
   let stage = 0
@@ -118,9 +118,12 @@ test('finish, restore, complete all four jobs and bring home an apprentice', asy
   assert.ok(s.yield>before)
   assert.equal(s.special[0], 3)
   assert.equal(s.special[1], -1)
-  const previous=s.valves
-  for (let i=0;i<2400;i++) s.step(0,0,8,1)
-  assert.ok(s.valves > previous)
+  // Check automatic valve delivery in a separate instance so the pilot
+  // below earns no passive time or extra cargo from this assertion.
+  const skiffs=await boot()
+  assert.ok(skiffs.restore(s.save()))
+  for(let i=0;i<2400;i++) skiffs.step(0,0,8,1)
+  assert.ok(skiffs.valves>s.valves)
   let visitors=0
   for(let i=0;i<6000&&!s.pip;i++){
     if(s.lost)assert.ok(s.command(2))
@@ -148,6 +151,38 @@ test('finish, restore, complete all four jobs and bring home an apprentice', asy
   assert.ok(copy.command(5,0))
   assert.equal(copy.buoy,0)
   assert.equal(copy.pip,1)
+
+  // Continue flying normal circuits and invest the proceeds in a mixed
+  // network. No idle timer or balance edits are needed for all 42 ranks.
+  const firstBest=copy.best
+  let spend=0
+  for(let run=0;run<12 && copy.moss+copy.foundry<30;run++){
+    assert.ok(copy.command(4))
+    const wins=copy.wins
+    for(let tick=0;tick<5400 && copy.buoy;tick++){
+      assert.equal(copy.lost,0)
+      copy.step(...p.input(copy))
+    }
+    assert.equal(copy.wins,wins+1)
+    assert.ok(copy.best<=firstBest)
+    for(let i=0;i<10;i++)while(copy.price[i]>0&&copy.price[i]<=copy.brass){
+      const cost=copy.price[i],balance=copy.brass
+      assert.ok(copy.command(6,i+(i%2)*10))
+      assert.equal(copy.brass,balance-cost)
+      spend+=cost
+    }
+  }
+  t.diagnostic('Full network after '+copy.time.toFixed(1)+' sea seconds, '+
+    copy.wins+' circuits and '+copy.freight+' brass shipped')
+  assert.equal(spend+(8+20+43)+8,710)
+  assert.deepEqual([copy.moss,copy.foundry],[15,15])
+  assert.ok(copy.price.every(v=>v===0))
+  for(let i=0;i<20;i++)assert.equal(copy.command(6,i),false)
+  const restored=await boot()
+  assert.ok(restored.restore(copy.save()))
+  assert.deepEqual(restored.save(),copy.save())
+  assert.ok(restored.command(4))
+  assert.equal(restored.buoy,1)
 })
 
 test('reject corrupt frames without touching the live dive',async()=>{
