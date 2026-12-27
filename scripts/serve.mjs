@@ -8,7 +8,8 @@ const mime = {
   '.txt': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8', '.json':'application/json',
   '.wasm':'application/wasm', '.mp3':'audio/mpeg', '.webp':'image/webp',
-  '.svg':'image/svg+xml', '.mp4':'video/mp4', '.vtt':'text/vtt', '.woff2':'font/woff2'
+  '.svg':'image/svg+xml', '.mp4':'video/mp4', '.vtt':'text/vtt', '.woff2':'font/woff2',
+  '.png':'image/png', '.webmanifest':'application/manifest+json'
 }
 
 export async function serve(port=0) {

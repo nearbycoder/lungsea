@@ -9,7 +9,7 @@ const site=process.env.LUNGSEA_URL?{url:process.env.LUNGSEA_URL,close(){}}:await
 const types={'.html':'text/html','.css':'text/css','.wasm':'application/wasm',
   '.js':'text/javascript application/javascript','.vtt':'text/vtt','.mp4':'video/mp4',
   '.mp3':'audio/mpeg audio/mp3','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2 application/font-woff2',
-  '.txt':'text/plain'}
+  '.txt':'text/plain','.png':'image/png','.webmanifest':'application/manifest+json'}
 const actual=new Set()
 let total=0
 
