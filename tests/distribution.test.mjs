@@ -14,7 +14,7 @@ const files=new Set(readdirSync(root,{recursive:true,withFileTypes:true})
 
 test('the site resolves static paths under /lungsea/ and ships only runtime files',()=>{
   for(const name of files){
-    assert.match(name,/^(?:\.nojekyll|[^.][a-z0-9/.-]*\.(?:html|js|css|txt|wasm|mp3|mp4|webp|svg|vtt|woff2))$/i)
+    assert.match(name,/^(?:\.nojekyll|[^.][a-z0-9/.-]*\.(?:html|js|css|txt|wasm|mp3|mp4|webp|svg|vtt|woff2|png|webmanifest))$/i)
     if(!/\.(css|html|js)$/.test(name))continue
     const source=text(name)
     const references=source.matchAll(/(?:\bsrc="|\bposter="|\bhref="|\burl\(['"]?|\bfrom ['"])([^"'(){}$\s]+)/g)
