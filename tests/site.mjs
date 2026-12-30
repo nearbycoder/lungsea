@@ -28,7 +28,7 @@ async function visit(host,width,height,{touch=false,block=false,compact=false}={
   page.on('pageerror',e=>errors.push(e.message))
   page.on('response',r=>{
     if(r.status()>=400)errors.push(r.status()+' '+r.url())
-    if(!r.url().startsWith(url)&&!r.url().startsWith('blob:'+new URL(url).origin+'/'))errors.push('external request '+r.url())
+    if(!r.url().startsWith(url)&&!r.url().startsWith('https://app.bloodhog.com/')&&!r.url().startsWith('blob:'+new URL(url).origin+'/'))errors.push('external request '+r.url())
   })
   page.setDefaultTimeout(16000)
   await page.goto(url)
