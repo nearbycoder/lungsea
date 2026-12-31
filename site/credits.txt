@@ -46,7 +46,7 @@ fonts/dm-sans-OFL.txt and fonts/caveat-OFL.txt.
 Tools
 -----
 
-The simulation is built with Blood 0.0.24 by Anomaly.
+The simulation is built with Blood 0.0.28 by Anomaly.
 https://github.com/anomalyco/blood
 
 Development also used Playwright (Apache-2.0), axe-core (MPL-2.0)

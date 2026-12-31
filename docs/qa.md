@@ -66,7 +66,7 @@ For a first-dive challenge, plant the **East lip** reef and flash the **kettle c
 
 | Command | Coverage |
 | --- | --- |
-| `npm run check` and `scripts/blood lint` | Blood 0.0.24 type check, ten native tests and lint. Covers contacts, tide, grafts, air, recovery, earnings, tow tension and save validation. |
+| `npm run check` and `scripts/blood lint` | Blood 0.0.28 type check, ten native tests and lint. Covers contacts, tide, grafts, air, recovery, earnings, tow tension and save validation. |
 | `npm run build` and `npm test` | Rebuild the Wasm and bindings. Run seven simulation checks and three distribution checks. Includes a save in the middle of a reel, all first graft sets, malformed saves, co-op deliveries and a saved companion pickup that credits exactly once. |
 | `npm run qa:balance` | Exercise all 192 combinations in the table. |
 | `npm run qa:host` | Compare every public file to the release tree, check response types, validate downloaded Wasm and seek to three offsets in the film. |

@@ -3,11 +3,11 @@
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 blood="${BLOOD_BIN:-$(command -v blood || true)}"
-if [ -z "${BLOOD_BIN:-}" ] && [ -x "$HOME/.blood/toolchains/v0.0.24/blood" ]; then
-  blood="$HOME/.blood/toolchains/v0.0.24/blood"
+if [ -z "${BLOOD_BIN:-}" ] && [ -x "$HOME/.blood/toolchains/v0.0.28/blood" ]; then
+  blood="$HOME/.blood/toolchains/v0.0.28/blood"
 fi
 if [ -z "$blood" ]; then
-  echo 'Install Blood 0.0.24 or set BLOOD_BIN to its absolute path.' >&2
+  echo 'Install Blood 0.0.28 or set BLOOD_BIN to its absolute path.' >&2
   exit 1
 fi
 if [ -z "${BLOOD_BIN:-}" ] && [ -x "$root/.work/compiler/blood" ]; then

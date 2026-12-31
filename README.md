@@ -58,7 +58,7 @@ npm start
 
 Open [the field station](http://127.0.0.1:8427/lungsea/) or [the game](http://127.0.0.1:8427/lungsea/play/). Use HTTP so browser modules, audio, WASM and captions load correctly. Set `PORT` to change the local port.
 
-The simulation is written in [Blood](https://blood-lang.org/). Rebuild it on a POSIX system with the **0.0.24** toolchain. The wrapper locates the versioned installation, accepts `BLOOD_BIN` as an absolute compiler path and keeps compiler state under `.work/`.
+The simulation is written in [Blood](https://blood-lang.org/). Rebuild it on a POSIX system with the **0.0.28** toolchain. The wrapper locates the versioned installation, accepts `BLOOD_BIN` as an absolute compiler path and keeps compiler state under `.work/`.
 
 ```sh
 npm run check
